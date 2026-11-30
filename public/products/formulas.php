@@ -87,6 +87,7 @@ try {
       <div class="mx-6 mt-6 sm:mx-8 border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800" role="alert"><?php echo htmlspecialchars($pageError); ?></div>
     <?php endif; ?>
     <form action="formula_save.php" method="POST" class="p-6 sm:p-8 max-w-6xl space-y-6">
+      <?php echo csrfField(); ?>
       
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
@@ -228,6 +229,7 @@ try {
 
         <div class="p-5 flex flex-1 min-h-0 flex-col gap-4 text-xs overflow-hidden">
           <form action="ingredient_save.php" method="POST" class="flex flex-col sm:flex-row sm:items-end gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <?php echo csrfField(); ?>
             <div class="flex-1">
               <label for="ingredient-name" class="block font-bold text-slate-700 mb-1">New Ingredient Name *</label>
               <input type="text" id="ingredient-name" name="name" required placeholder="e.g. Wheat Middlings" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-red-600">
@@ -236,6 +238,7 @@ try {
           </form>
 
           <form id="ingredient-update-form" action="ingredient_update.php" method="POST" class="flex flex-1 min-h-0 flex-col">
+            <?php echo csrfField(); ?>
             <div class="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50 border-b border-slate-200 p-3 rounded-xl">
               <label for="ingredient-catalog-search" class="font-bold text-slate-700">Find an ingredient</label>
               <div class="relative w-full sm:w-72">

@@ -105,6 +105,7 @@ if ($ingredientResult) {
       <?php endif; ?>
       
       <form action="items_save.php" method="POST" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
+        <?php echo csrfField(); ?>
         
         <!-- Top Section: Metadata -->
         <div class="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-4">

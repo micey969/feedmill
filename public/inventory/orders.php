@@ -55,6 +55,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
         <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-semibold">The order could not be saved. Check the entered values and try again.</div>
       <?php endif; ?>
       <form action="orders_save.php" method="POST" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+        <?php echo csrfField(); ?>
         
         <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
           <h2 class="text-xs font-bold uppercase tracking-wider text-red-600">Order Schedule</h2>

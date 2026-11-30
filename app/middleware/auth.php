@@ -35,6 +35,12 @@ if (isset($_SESSION['last_activity'])) {
   }
 }
 
+$requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($requestMethod, ['GET', 'HEAD', 'OPTIONS'], true) && !csrfValidateRequest()) {
+  http_response_code(403);
+  exit('Invalid or missing CSRF token.');
+}
+
 $role = $_SESSION['role'] ?? 'user';
 $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 $currentPage = ltrim(substr($scriptName, strlen(PUBLIC_URL)), '/');

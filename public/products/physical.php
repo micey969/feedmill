@@ -144,6 +144,7 @@ $pageUrl = publicUrl('products/physical.php');
       </div>
       
       <form action="physical_save.php" method="POST" class="space-y-6">
+        <?php echo csrfField(); ?>
         <input type="hidden" name="return_page" value="1">
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">

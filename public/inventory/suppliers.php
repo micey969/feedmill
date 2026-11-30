@@ -9,6 +9,7 @@ $searchParam = '%' . $searchTerm . '%';
 $supplierMessages = [
   'invalid' => 'Check all required supplier fields and try again.',
   'invalid_contact' => 'Contact person names can contain letters, spaces, hyphens and apostrophes. Numbers are not allowed.',
+  'invalid_phone' => 'Phone numbers must use the format 000-000-0000.',
   'not_found' => 'The supplier could not be found. Refresh the list and try again.',
   'conflict' => 'This supplier was modified by another user while you were editing. Refresh the list and re-apply your changes.',
   'duplicate' => 'This supplier already exists. Choose a different company name, or edit the existing supplier.',
@@ -51,6 +52,12 @@ try {
   $suppliersStmt->execute();
   $suppliers = $suppliersStmt->get_result()->fetch_all(MYSQLI_ASSOC);
   $suppliersStmt->close();
+  foreach ($suppliers as &$supplier) {
+    if (preg_match('/^\((\d{3})\)\s(\d{3})-(\d{4})$/', $supplier['phone'], $phoneParts)) {
+      $supplier['phone'] = $phoneParts[1] . '-' . $phoneParts[2] . '-' . $phoneParts[3];
+    }
+  }
+  unset($supplier);
 } catch (Throwable $error) {
   $pageError = 'Suppliers could not be loaded. Please refresh the page or try again later.';
   $totalRecords = 0;
@@ -232,6 +239,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
         </div>
 
         <form action="suppliers_save.php" method="POST" class="p-6 overflow-y-auto space-y-6 text-xs">
+          <?php echo csrfField(); ?>
           
           <div class="space-y-4">
             <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Company Information</h3>
@@ -259,8 +267,8 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
               <!-- Phone -->
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Phone *</label>
-                <input type="tel" name="phone" required placeholder="(000) 000-0000" pattern="^\(\d{3}\)\s\d{3}-\d{4}$" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
-                <span class="mt-1 text-[10px] text-slate-500">Format: (000) 000-0000</span>
+                <input type="tel" name="phone" required placeholder="000-000-0000" pattern="\d{3}-\d{3}-\d{4}" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <span class="mt-1 text-[10px] text-slate-500">Format: 000-000-0000</span>
               </div>
 
               <!-- Email -->
@@ -305,6 +313,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
           </button>
         </div>
         <form action="suppliers_update.php" method="POST" class="p-6 overflow-y-auto space-y-6 text-xs">
+          <?php echo csrfField(); ?>
           <input type="hidden" name="supplier_id" id="edit-supplier-id">
           <input type="hidden" name="last_modified" id="edit-supplier-last-modified">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -328,8 +337,8 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">Phone *</label>
-              <input type="tel" name="phone" id="edit-supplier-phone" pattern="^\(\d{3}\)\s\d{3}-\d{4}$" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium">
-              <span class="mt-1 text-[10px] text-slate-500">Format: (000) 000-0000</span>
+              <input type="tel" name="phone" id="edit-supplier-phone" pattern="\d{3}-\d{3}-\d{4}" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium">
+              <span class="mt-1 text-[10px] text-slate-500">Format: 000-000-0000</span>
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">Country *</label>

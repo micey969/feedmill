@@ -64,7 +64,10 @@
         try {
             const response = await fetch(`${publicUrl}/session_activity.php`, {
                 method: activity ? 'POST' : 'GET',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': window.feedmillCsrfToken
+                },
                 cache: 'no-store',
                 signal: controller.signal
             });

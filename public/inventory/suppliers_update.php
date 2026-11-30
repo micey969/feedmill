@@ -15,6 +15,10 @@ if (!$supplierId || $companyName === '' || $contactPerson === '' || $country ===
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid'));
     exit;
 }
+if (!preg_match('/\A\d{3}-\d{3}-\d{4}\z/', $phone)) {
+    header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_phone'));
+    exit;
+}
 if (!isValidPersonName($contactPerson)) {
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_contact'));
     exit;

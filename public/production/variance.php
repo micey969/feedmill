@@ -149,6 +149,7 @@ function varianceQuantityNumber($value): string {
         <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No mixing sheet ingredient usage records were found.</div>
       <?php else: ?>
         <form action="<?php echo htmlspecialchars(publicUrl('production/variance_save.php'), ENT_QUOTES, 'UTF-8'); ?>" method="POST" class="space-y-6">
+          <?php echo csrfField(); ?>
           <input type="hidden" name="mixing_sheet_id" value="<?php echo (int) $sheetId; ?>">
           <input type="hidden" name="last_modified" value="<?php echo htmlspecialchars($sheetLastModified); ?>">
 

@@ -159,7 +159,10 @@
         <p class="text-[10px] text-slate-500"><?php echo htmlspecialchars($_SESSION['job_title']); ?></p>
       </div>
     </div>
-    <a href="<?php echo htmlspecialchars(publicUrl('logout.php')); ?>" class="sidebar-logout px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold rounded-lg transition group-[.collapsed]/sidebar:md:hidden">Logout</a>
+    <form action="<?php echo htmlspecialchars(publicUrl('logout.php')); ?>" method="POST">
+      <?php echo csrfField(); ?>
+      <button type="submit" class="sidebar-logout px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold rounded-lg transition group-[.collapsed]/sidebar:md:hidden">Logout</button>
+    </form>
   </div>
 </aside>
 

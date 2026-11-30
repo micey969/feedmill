@@ -330,6 +330,7 @@ $pageUrl = static function (int $page, string $filter, string $search): string {
             </button>
           </div>
           <form action="<?php echo htmlspecialchars(publicUrl('inventory/orders_update.php')); ?>" method="POST" class="flex-1 min-h-0 flex flex-col">
+            <?php echo csrfField(); ?>
             <div class="p-6 pb-0 space-y-6 shrink-0">
               <input type="hidden" name="order_id" value="<?php echo $orderId; ?>">
               <input type="hidden" name="last_modified" value="<?php echo $escape($orderVersions[$orderId] ?? ''); ?>">

@@ -131,6 +131,7 @@ $transportError = $transportErrorMessages[$_GET['transport_error'] ?? ''] ?? '';
       <?php if ($selectedOrder): ?>
       <!-- ACTUAL RECEIVING ENTRY FORM -->
       <form action="receive_save.php" method="POST" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+        <?php echo csrfField(); ?>
         <input type="hidden" name="order_id" value="<?php echo (int) $selectedOrderId; ?>">
         
         <div class="border-b border-slate-100 pb-3">
@@ -220,6 +221,7 @@ $transportError = $transportErrorMessages[$_GET['transport_error'] ?? ''] ?? '';
         </header>
         <div class="p-5 flex flex-1 min-h-0 flex-col gap-4 text-xs overflow-hidden">
           <form action="transport_save.php" method="POST" class="flex flex-col sm:flex-row sm:items-end gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <?php echo csrfField(); ?>
             <input type="hidden" name="order_id" value="<?php echo (int) ($selectedOrderId ?? 0); ?>">
             <div class="flex-1">
               <label for="new-transport-name" class="block font-bold text-slate-700 mb-1">New Transport Name</label>
@@ -234,6 +236,7 @@ $transportError = $transportErrorMessages[$_GET['transport_error'] ?? ''] ?? '';
           </div>
 
           <form id="transport-update-form" action="transport_update.php" method="POST" class="flex flex-1 min-h-0 flex-col">
+            <?php echo csrfField(); ?>
             <input type="hidden" name="order_id" value="<?php echo (int) ($selectedOrderId ?? 0); ?>">
             <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse">

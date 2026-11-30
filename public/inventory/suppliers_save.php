@@ -13,6 +13,10 @@ if (!is_string($companyNameInput) || trim($companyNameInput) === '' || !is_strin
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid'));
     exit;
 }
+if (!preg_match('/\A\d{3}-\d{3}-\d{4}\z/', $phone)) {
+    header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_phone'));
+    exit;
+}
 if (!isValidPersonName(trim($contactPersonInput))) {
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_contact'));
     exit;

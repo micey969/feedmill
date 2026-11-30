@@ -289,6 +289,7 @@ function feedListUrl(int $page, string $search, string $status): string {
       </div>
       
       <form action="formula_update.php" method="POST" class="flex-1 min-h-0 p-6 sm:p-8 space-y-6 text-xs overflow-y-auto lg:overflow-hidden flex flex-col">
+        <?php echo csrfField(); ?>
         <input type="hidden" name="formula_id" id="edit-formula-id">
         <input type="hidden" name="last_modified" id="edit-formula-last-modified">
         

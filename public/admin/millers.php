@@ -151,6 +151,7 @@ $jobColors = [
         </h2>
 
         <form action="millers_save.php" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+          <?php echo csrfField(); ?>
           <!-- Full Name -->
           <div class="sm:col-span-5 space-y-1">
             <label class="text-xs font-semibold text-slate-600">Full Name</label>
@@ -288,6 +289,7 @@ $jobColors = [
         </div>
 
         <form action="millers_update.php" method="POST" class="p-6 overflow-y-auto space-y-6 text-xs">
+          <?php echo csrfField(); ?>
           <input type="hidden" name="user_id" id="edit-miller-user-id">
           <input type="hidden" name="last_modified" id="edit-miller-last-modified">
           

@@ -237,6 +237,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
         </div>
 
         <form action="accounts_save.php" method="POST" class="p-6 overflow-y-auto space-y-6 text-xs">
+          <?php echo csrfField(); ?>
           
           <div class="space-y-4">
             <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Account Information</h3>
@@ -324,6 +325,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
         </div>
 
         <form action="accounts_update.php" method="POST" class="p-6 overflow-y-auto space-y-6 text-xs">
+          <?php echo csrfField(); ?>
           <input type="hidden" name="user_id" id="edit-user-id">
 
           <div class="space-y-4">

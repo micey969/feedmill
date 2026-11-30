@@ -3,6 +3,11 @@ require_once __DIR__ . '/../app/init.php';
 
 session_start();
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrfValidateRequest()) {
+  http_response_code(403);
+  exit('Invalid or missing CSRF token.');
+}
+
 if (isset($_SESSION['user'])) {
   logAction($conn, $_SESSION['user'], "LOGOUT", " ");
 }
