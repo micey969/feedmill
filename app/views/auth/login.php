@@ -3,6 +3,9 @@ require_once __DIR__ . '/../../init.php';
 
 session_start();
 
+if (isset($_GET['timeout']) && $_GET['timeout'] === '1') {
+    $error = 'Your session expired due to inactivity. Please log in again.';
+}
 
 if (isset($_SESSION['timeout_message'])) {
     $timeout_msg = "⏳ Session expired. Please log in again.";

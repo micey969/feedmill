@@ -8,7 +8,7 @@ $searchTerm = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
 $searchParam = '%' . $searchTerm . '%';
 $accountMessages = [
   'invalid' => 'Check the required account fields and try again.',
-  'invalid_name' => 'Account holder names can contain letters and spaces only. Numbers are not allowed.',
+  'invalid_name' => 'Account holder names can contain letters, spaces, hyphens and apostrophes. Numbers are not allowed.',
   'duplicate' => 'That username is already in use. Choose a different username.',
   'not_found' => 'The account could not be found. Refresh the list and try again.',
   'save' => 'The account could not be saved. Please try again.',
@@ -244,7 +244,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Full Name *</label>
-                <input type="text" name="full_name" required placeholder="e.g. Jane Doe" pattern="^[a-zA-Z\s]+$" title="Use letters and spaces only. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input type="text" name="full_name" required placeholder="e.g. Jane Doe" pattern="(?=.*\p{L})[\p{L}\p{M}\s'\u2019\-]+" title="Use letters, spaces, hyphens and apostrophes. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
               </div>
 
               <div>
@@ -332,7 +332,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Full Name *</label>
-                <input type="text" name="full_name" id="edit-user-full-name" required placeholder="e.g. Jane Doe" pattern="^[a-zA-Z\s]+$" title="Use letters and spaces only. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input type="text" name="full_name" id="edit-user-full-name" required placeholder="e.g. Jane Doe" pattern="(?=.*\p{L})[\p{L}\p{M}\s'\u2019\-]+" title="Use letters, spaces, hyphens and apostrophes. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
               </div>
 
               <div>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/admin_auth.php';
+require_once __DIR__ . '/../../app/helpers/person_name.php';
 
 $supplierId = filter_input(INPUT_POST, 'supplier_id', FILTER_VALIDATE_INT);
 $companyName = is_string($_POST['company_name'] ?? null) ? trim($_POST['company_name']) : '';
@@ -14,13 +15,13 @@ if (!$supplierId || $companyName === '' || $contactPerson === '' || $country ===
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid'));
     exit;
 }
-if (preg_match('/^[a-zA-Z\s]+$/', $contactPerson) !== 1) {
+if (!isValidPersonName($contactPerson)) {
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_contact'));
     exit;
 }
 
 $companyName = ucwords(strtolower($companyName));
-$contactPerson = ucwords(strtolower($contactPerson));
+$contactPerson = formatPersonName($contactPerson);
 
 $currentStmt = null;
 $stmt = null;

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/admin_auth.php';
+require_once __DIR__ . '/../../app/helpers/person_name.php';
 
 
 $fullNameInput = $_POST['full_name'] ?? null;
@@ -9,13 +10,12 @@ if (!is_string($fullNameInput) || trim($fullNameInput) === '' || !is_string($job
     header('Location: ' . publicUrl('admin/millers.php?error=invalid'));
     exit;
 }
-if (preg_match('/^[a-zA-Z\s]+$/', trim($fullNameInput)) !== 1) {
+if (!isValidPersonName(trim($fullNameInput))) {
     header('Location: ' . publicUrl('admin/millers.php?error=invalid_name'));
     exit;
 }
 
-// Captialize the first letter of each word in the full name and position
-$FullName = ucwords(strtolower(trim($fullNameInput)));
+$FullName = formatPersonName(trim($fullNameInput));
 $Position = ucwords(strtolower($jobTitleInput));
 
 $stmt = null;

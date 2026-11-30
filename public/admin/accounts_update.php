@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/admin_or_technician.php';
 require_once __DIR__ . '/../../app/helpers/account_username.php';
+require_once __DIR__ . '/../../app/helpers/person_name.php';
 
 $userId = filter_input(INPUT_POST, 'user_id', FILTER_VALIDATE_INT);
 $fullName = is_string($_POST['full_name'] ?? null) ? trim($_POST['full_name']) : '';
@@ -16,12 +17,12 @@ if (!$userId || $fullName === '' || $jobTitle === '' || $username === '' || !in_
     header('Location: ' . publicUrl('admin/accounts.php?error=invalid'));
     exit;
 }
-if (preg_match('/^[a-zA-Z\s]+$/', $fullName) !== 1) {
+if (!isValidPersonName($fullName)) {
     header('Location: ' . publicUrl('admin/accounts.php?error=invalid_name'));
     exit;
 }
 
-$fullName = ucwords(strtolower($fullName));
+$fullName = formatPersonName($fullName);
 $username = strtolower($username);
 $jobTitle = ucwords(strtolower($jobTitle));
 

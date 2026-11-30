@@ -35,6 +35,9 @@ Use this checklist to verify the main user workflows in the Feedmill Production 
 - [ ] Sign in as a `supervisor`. Expected: general operational pages and miller management are available, but User Accounts and Audit Logs are denied, including by direct URL.
 - [ ] Sign in as an `admin`. Expected: all application sections, User Accounts, and Audit Logs are available.
 - [ ] Sign out. Expected: the session ends and opening a protected page returns to login.
+- [ ] Remain inactive for 8 minutes. Expected: a warning appears with approximately 2 minutes remaining and continues counting down despite mouse movement or other activity. Selecting **Stay signed in** renews the session and dismisses the warning.
+- [ ] Keep interacting with a page for over 10 minutes without navigating. Expected: the server session remains active; after activity stops, the warning and timeout follow the last activity.
+- [ ] With two tabs open, use one tab while the other is inactive. Expected: the inactive tab checks the shared server session before redirecting, and does not sign out an active session.
 - [ ] Leave a signed-in session inactive for more than 10 minutes, then open a protected page. Expected: the session expires and the user is asked to log in again.
 
 ## Dashboard
@@ -63,6 +66,7 @@ Use this checklist to verify the main user workflows in the Feedmill Production 
 ## Suppliers and Purchase Orders
 
 - [ ] Add a supplier with valid company/contact details. Expected: it appears in the supplier list and is available when creating an order.
+- [ ] Create and edit a supplier with accented letters, hyphens, and apostrophes in the contact person's name. Expected: the name saves with its entered capitalization; names containing numbers or other symbols are rejected.
 - [ ] Edit a supplier and save. Expected: the updated values appear in the list; invalid or conflicting changes show an error.
 - [ ] Search suppliers by company, contact person, or country. Expected: matching results and result counts are correct; clearing search restores the list.
 - [ ] Navigate supplier pages when enough records exist. Expected: first/previous/next/last controls and counts are correct.
@@ -139,6 +143,7 @@ Use this checklist to verify the main user workflows in the Feedmill Production 
 - [ ] Create or edit an account using another account's username, including different capitalization. Expected: a duplicate username error appears and the account is not saved. Editing an account without changing its own username succeeds.
 - [ ] Try to create an account with missing required data. Expected: the request is rejected and no invalid account is created.
 - [ ] Edit an account's profile, role, active status, and (where supported) password. Expected: saved changes are reflected; an inactive account cannot sign in; changed role permissions take effect on the next authenticated request.
+- [ ] Create and edit both an account and a miller with accented letters, hyphens, and apostrophes in their names. Expected: each name saves with its entered capitalization; names containing numbers or other symbols are rejected.
 - [ ] Search accounts and navigate account-list pages. Expected: matching records, counts, and pagination are correct.
 - [ ] As a supervisor or user, open User Accounts directly. Expected: access is denied.
 - [ ] Sign in as a technician. Expected: User Accounts opens, and only User Accounts and Audit Logs appear in navigation.

@@ -7,8 +7,13 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 $timeout = 600;
+$sessionRequest = $sessionRequest ?? false;
 
 if (!isset($_SESSION['user'])) {
+  if ($sessionRequest) {
+    http_response_code(401);
+    exit;
+  }
   header('Location: ' . publicUrl('login.php'));
   exit;
 }
@@ -16,11 +21,15 @@ if (!isset($_SESSION['user'])) {
 if (isset($_SESSION['last_activity'])) {
   $inactiveTime = time() - $_SESSION['last_activity'];
 
-  if ($inactiveTime > $timeout) {
+  if ($inactiveTime >= $timeout) {
     logAction($conn, $_SESSION['user'], 'TIMEOUT', 'Session timed out after 10 minutes of inactivity');
     session_unset();
     session_destroy();
 
+    if ($sessionRequest) {
+      http_response_code(401);
+      exit;
+    }
     header('Location: ' . publicUrl('login.php?timeout=1'));
     exit;
   }
@@ -31,6 +40,7 @@ $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 $currentPage = ltrim(substr($scriptName, strlen(PUBLIC_URL)), '/');
 $userAllowedPages = [
   'index.php',
+  'session_activity.php',
   'production/mixing.php',
   'production/mixing_save.php',
   'reports/materials.php',
@@ -40,6 +50,7 @@ $userAllowedPages = [
   'reports/print_log.php',
 ];
 $technicianAllowedPages = [
+  'session_activity.php',
   'admin/accounts.php',
   'admin/accounts_save.php',
   'admin/accounts_update.php',
@@ -53,4 +64,6 @@ if (($role === 'user' && !in_array($currentPage, $userAllowedPages, true))
   exit;
 }
 
-$_SESSION['last_activity'] = time();
+if (!$sessionRequest || $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $_SESSION['last_activity'] = time();
+}

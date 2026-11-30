@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/admin_auth.php';
+require_once __DIR__ . '/../../app/helpers/person_name.php';
 
 $userId = filter_input(INPUT_POST, 'user_id', FILTER_VALIDATE_INT);
 $fullName = is_string($_POST['full_name'] ?? null) ? trim($_POST['full_name']) : '';
@@ -12,12 +13,12 @@ if (!$userId || $fullName === '' || !in_array($jobTitle, ['Mill Operator', 'Assi
     header('Location: ' . publicUrl('admin/millers.php?error=invalid'));
     exit;
 }
-if (preg_match('/^[a-zA-Z\s]+$/', $fullName) !== 1) {
+if (!isValidPersonName($fullName)) {
     header('Location: ' . publicUrl('admin/millers.php?error=invalid_name'));
     exit;
 }
 
-$fullName = ucwords(strtolower($fullName));
+$fullName = formatPersonName($fullName);
 $jobTitle = ucwords(strtolower($jobTitle));
 $activeFlag = (int) $status;
 

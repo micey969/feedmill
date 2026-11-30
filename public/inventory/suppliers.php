@@ -8,7 +8,7 @@ $searchTerm = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
 $searchParam = '%' . $searchTerm . '%';
 $supplierMessages = [
   'invalid' => 'Check all required supplier fields and try again.',
-  'invalid_contact' => 'Contact person names can contain letters and spaces only. Numbers are not allowed.',
+  'invalid_contact' => 'Contact person names can contain letters, spaces, hyphens and apostrophes. Numbers are not allowed.',
   'not_found' => 'The supplier could not be found. Refresh the list and try again.',
   'conflict' => 'This supplier was modified by another user while you were editing. Refresh the list and re-apply your changes.',
   'duplicate' => 'This supplier already exists. Choose a different company name, or edit the existing supplier.',
@@ -244,7 +244,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
 
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Contact Person *</label>
-                <input type="text" name="contact_person" required placeholder="e.g. John Doe" pattern="^[a-zA-Z\s]+$" title="Use letters and spaces only. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input type="text" name="contact_person" required placeholder="e.g. John Doe" pattern="(?=.*\p{L})[\p{L}\p{M}\s'\u2019\-]+" title="Use letters, spaces, hyphens and apostrophes. Numbers are not allowed." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
               </div>
             </div>
           </div>
@@ -310,7 +310,7 @@ $pageUrl = static function (int $page) use ($searchTerm): string {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block font-bold text-slate-700 mb-1">Contact Person *</label>
-              <input type="text" name="contact_person" id="edit-supplier-contact-person" pattern="^[a-zA-Z\s]+$" title="Use letters and spaces only. Numbers are not allowed." required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium">
+              <input type="text" name="contact_person" id="edit-supplier-contact-person" pattern="(?=.*\p{L})[\p{L}\p{M}\s'\u2019\-]+" title="Use letters, spaces, hyphens and apostrophes. Numbers are not allowed." required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-medium">
             </div>
 
             <div>

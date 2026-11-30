@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/admin_auth.php';
+require_once __DIR__ . '/../../app/helpers/person_name.php';
 
 
 $companyNameInput = $_POST['company_name'] ?? null;
@@ -12,14 +13,13 @@ if (!is_string($companyNameInput) || trim($companyNameInput) === '' || !is_strin
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid'));
     exit;
 }
-if (preg_match('/^[a-zA-Z\s]+$/', trim($contactPersonInput)) !== 1) {
+if (!isValidPersonName(trim($contactPersonInput))) {
     header('Location: ' . publicUrl('inventory/suppliers.php?error=invalid_contact'));
     exit;
 }
 
-// Captialize the first letter of each word
 $companyName = ucwords(strtolower(trim($companyNameInput)));
-$contactPerson = ucwords(strtolower(trim($contactPersonInput)));
+$contactPerson = formatPersonName(trim($contactPersonInput));
 $country = trim($countryInput);
 $email = strtolower($emailInput);
 
