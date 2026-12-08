@@ -10,6 +10,9 @@
     let redirecting = false;
     let connectionError = false;
     let retryAt = 0;
+    let pageActive = true;
+    let pageGeneration = 0;
+    let activeController = null;
 
     const dialog = document.createElement('dialog');
     dialog.className = 'rounded-2xl bg-white p-8 text-center text-slate-800 shadow-xl';
@@ -39,7 +42,7 @@
         error.textContent = connectionError
             ? 'Unable to reach the server. Your session may expire; check your connection and try again.'
             : '';
-        if (deadline - Date.now() <= warningTime || connectionError) {
+        if (deadline - Date.now() <= warningTime) {
             if (!dialog.open) {
                 pendingActivity = false;
                 dialog.showModal();
@@ -60,6 +63,8 @@
         }
         const startedAt = Date.now();
         const controller = new AbortController();
+        const requestGeneration = pageGeneration;
+        activeController = controller;
         const requestTimeout = setTimeout(() => controller.abort(), 10000);
         try {
             const response = await fetch(`${publicUrl}/session_activity.php`, {
@@ -71,6 +76,7 @@
                 cache: 'no-store',
                 signal: controller.signal
             });
+            if (requestGeneration !== pageGeneration) return;
             if (response.status === 401) {
                 redirecting = true;
                 window.location.href = `${publicUrl}/login.php?timeout=1`;
@@ -78,6 +84,7 @@
             }
             if (!response.ok) throw new Error(`Session check failed (${response.status})`);
             const result = await response.json();
+            if (requestGeneration !== pageGeneration) return;
             if (!Number.isFinite(result.remainingMs) || result.remainingMs < 0) {
                 throw new Error('Invalid session response');
             }
@@ -86,29 +93,39 @@
             retryAt = 0;
             if (confirmed) dialog.close();
         } catch (error) {
-            console.error('Unable to synchronize the session:', error);
-            connectionError = true;
-            retryAt = Date.now() + syncInterval;
+            if (requestGeneration === pageGeneration) {
+                console.error('Unable to synchronize the session:', error);
+                connectionError = true;
+                retryAt = Date.now() + syncInterval;
+            }
         } finally {
             clearTimeout(requestTimeout);
+            activeController = null;
             inFlight = false;
-            render();
-            if (confirmationPending && !redirecting) confirmSession();
+            if (pageActive && !redirecting) {
+                if (requestGeneration !== pageGeneration) {
+                    syncSession(false);
+                } else {
+                    render();
+                    if (confirmationPending) confirmSession();
+                }
+            }
         }
     }
 
     function recordActivity() {
-        if (dialog.open) return;
+        if (!pageActive || dialog.open) return;
         pendingActivity = true;
         if (!inFlight && Date.now() >= nextSync) syncSession(true);
     }
 
     function tick() {
+        if (!pageActive || redirecting) return;
         render();
         if (inFlight) return;
         if (pendingActivity && Date.now() >= nextSync) {
             syncSession(true);
-        } else if (Date.now() >= deadline && Date.now() >= retryAt) {
+        } else if (Date.now() >= retryAt && (connectionError || Date.now() >= deadline)) {
             syncSession(false);
         }
     }
@@ -117,8 +134,18 @@
         window.addEventListener(event, recordActivity, { passive: true });
     });
     window.addEventListener('scroll', recordActivity, { passive: true, capture: true });
+    window.addEventListener('pagehide', () => {
+        pageActive = false;
+        pageGeneration++;
+        if (activeController) activeController.abort();
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        pageActive = true;
+        if (!inFlight) syncSession(false);
+    });
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && !inFlight) syncSession(false);
+        if (pageActive && !document.hidden && !inFlight) syncSession(false);
     });
     render();
     window.setInterval(tick, 1000);

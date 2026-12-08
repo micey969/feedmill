@@ -7,7 +7,11 @@
 
   function readDraft() {
     const stored = sessionStorage.getItem(storageKey);
-    return stored ? JSON.parse(stored) : null;
+    const saved = stored ? JSON.parse(stored) : null;
+    if (saved && Array.isArray(saved.fields)) {
+      saved.fields = saved.fields.filter((field) => field.name !== '_csrf_token');
+    }
+    return saved;
   }
 
   let draft;
@@ -40,7 +44,7 @@
     if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post' || event.defaultPrevented) return;
 
     const fields = [...form.elements]
-      .filter((control) => control.name && !control.disabled
+      .filter((control) => control.name && control.name !== '_csrf_token' && !control.disabled
         && !['password', 'file', 'submit', 'button', 'reset', 'image'].includes(control.type))
       .map((control) => ({
         name: control.name,

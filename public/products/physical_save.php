@@ -51,13 +51,13 @@ try {
     if ($quantity === '') {
       $quantity = '0';
     }
-    if (!is_scalar($quantity) || !preg_match('/^\d+$/', (string) $quantity) || (int) $quantity > 9999999) {
+    if (!is_scalar($quantity) || !preg_match('/^\d+(?:\.\d{1,2})?$/', (string) $quantity) || (float) $quantity > 9999999.99) {
       $failureStatus = 'invalid';
-      throw new RuntimeException('Every quantity must be a whole number from 0 to 9999999.');
+      throw new RuntimeException('Every quantity must be a number from 0 to 9999999.99 with no more than two decimal places.');
     }
 
     $ingredientName = trim($ingredientName);
-    $quantityKgs = (int) $quantity;
+    $quantityKgs = (string) $quantity;
     $ingredientStmt->bind_param('s', $ingredientName);
     if (!$ingredientStmt->execute()) {
       throw new RuntimeException('Unable to find ingredient: ' . $ingredientName);
@@ -68,7 +68,7 @@ try {
       throw new RuntimeException('Unknown ingredient: ' . $ingredientName);
     }
 
-    $insertStmt->bind_param('sii', $stockDateTime, $ingredientId, $quantityKgs);
+    $insertStmt->bind_param('sis', $stockDateTime, $ingredientId, $quantityKgs);
     if (!$insertStmt->execute()) {
       throw new RuntimeException('Unable to save ingredient: ' . $ingredientName);
     }
