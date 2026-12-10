@@ -264,7 +264,7 @@ $actionStyles = [
                     <td class="py-3.5 px-6 font-mono text-slate-700"><?php echo htmlspecialchars($record['ip_address']); ?><span class="block text-[10px] text-slate-400">Recorded Origin</span></td>
                     <td class="py-3.5 px-6"><span class="font-bold text-slate-900"><?php echo htmlspecialchars($actor); ?></span><span class="block text-[10px] text-slate-400">Audited User</span></td>
                     <td class="py-3.5 px-6"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold <?php echo $actionClass; ?>"><span class="w-1.5 h-1.5 rounded-full bg-current"></span><?php echo htmlspecialchars($action); ?></span></td>
-                    <td class="py-3.5 px-6 max-w-xs truncate whitespace-nowrap overflow-hidden text-ellipsistext-slate-600"><?php echo htmlspecialchars($details); ?></td>
+                    <td class="py-3.5 px-6 text-slate-600"><div class="max-w-xs truncate"><?php echo htmlspecialchars($details); ?></div></td>
                     <td class="py-3.5 px-6 text-right"><button type="button" onclick="openAuditModal(...<?php echo $modalPayload; ?>)" class="text-blue-600 hover:text-red-600 font-bold text-xs transition">View Details</button></td>
                   </tr>
                 <?php endforeach; ?>
@@ -351,7 +351,7 @@ $actionStyles = [
 
           <div>
             <label class="block font-bold text-slate-700 mb-1">Event Details Payload</label>
-            <div id="audit-details" class="bg-slate-900 text-slate-200 p-3 rounded-xl font-mono text-[11px] leading-relaxed whitespace-pre-wrap"></div>
+            <div id="audit-details" class="bg-slate-900 text-slate-200 p-3 rounded-xl font-mono text-[11px] leading-relaxed whitespace-pre-wrap" style="max-height: 60vh; overflow-y: auto; overflow-wrap: anywhere"></div>
           </div>
         </div>
 

@@ -80,7 +80,7 @@ require_once __DIR__ . '/../app/views/auth/login.php';
       <div class="text-[11px] text-slate-400 font-medium flex items-center justify-between pt-6 border-t border-slate-100">
         <span>© 2026 ECGC Feeds</span>
         <span class="flex items-center gap-1.5 text-slate-500">
-          Built by ICT Team
+          Built by ICT Team &bull; v1
         </span>
       </div>
 

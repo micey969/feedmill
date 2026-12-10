@@ -8,6 +8,7 @@ $stockError = match ($_GET['error'] ?? '') {
   'invalid' => 'Check the stock date and ingredient quantities, then try again.',
   'future' => 'Stock entries cannot be dated in the future.',
   'duplicate' => 'A physical stock count has already been saved for that date.',
+  'conflict' => 'This stock count was changed by another user. Reload it and re-enter your changes.',
   'save' => 'The physical stock count could not be saved. Please try again.',
   default => '',
 };
@@ -25,6 +26,12 @@ try {
   }
 
   $totalPages = 1 + count($stockDates);
+  if (is_string($_GET['date'] ?? null)) {
+    $position = array_search($_GET['date'], $stockDates, true);
+    if ($position !== false) {
+      $currentPage = $position + 2;
+    }
+  }
   $currentPage = min($currentPage, $totalPages);
   $selectedDate = null;
   $isNewEntry = $currentPage === 1;
@@ -42,22 +49,20 @@ try {
   if ($currentPage > 1) {
     $selectedDate = $stockDates[$currentPage - 2] ?? null;
     if ($selectedDate !== null) {
-      $stockStmt = $conn->prepare('SELECT ingredients AS ingredient, quantity_kgs FROM v_ingredients_closing_stock WHERE date_time = ? ORDER BY ingredients ASC');
+      $stockStmt = $conn->prepare('SELECT closing_stock_id, ingredients AS ingredient, quantity_kgs FROM v_ingredients_closing_stock WHERE date_time = ? ORDER BY closing_stock_id ASC');
       if (!$stockStmt) {
         throw new RuntimeException('Unable to load the saved stock record.');
       }
     $stockStmt->bind_param('s', $selectedDate);
     $stockStmt->execute();
-    $savedQuantities = [];
+    $stockSnapshotRows = [];
     foreach ($stockStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
-      $ingredients[] = ['name' => $row['ingredient'], 'quantity' => $row['quantity_kgs']];
-      $savedQuantities[$row['ingredient']] = $row['quantity_kgs'];
+      $ingredients[] = ['id' => $row['closing_stock_id'], 'name' => $row['ingredient'], 'quantity' => $row['quantity_kgs']];
+      $stockSnapshotRows[] = [$row['closing_stock_id'], $row['quantity_kgs']];
     }
     $stockStmt->close();
-    foreach ($ingredients as &$ingredient) {
-      $ingredient['quantity'] = $savedQuantities[$ingredient['name']] ?? '';
-    }
-    unset($ingredient);
+    $stockSnapshot = hash('sha256', json_encode($stockSnapshotRows));
+    usort($ingredients, static fn($a, $b) => strcasecmp($a['name'], $b['name']));
     }
   }
 } catch (Throwable $error) {
@@ -145,7 +150,10 @@ $pageUrl = publicUrl('products/physical.php');
       
       <form action="physical_save.php" method="POST" class="space-y-6">
         <?php echo csrfField(); ?>
-        <input type="hidden" name="return_page" value="1">
+        <?php if (!$isNewEntry): ?>
+          <input type="hidden" name="record_date" value="<?php echo htmlspecialchars($selectedDate, ENT_QUOTES, 'UTF-8'); ?>">
+          <input type="hidden" name="snapshot" value="<?php echo $stockSnapshot; ?>">
+        <?php endif; ?>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-6">
@@ -171,7 +179,7 @@ $pageUrl = publicUrl('products/physical.php');
                 <?php foreach ($columnIngredients as $ingredient): ?>
                   <div class="flex items-center justify-between gap-3 print-row">
                     <label for="ingredient-<?php echo (int) $columnIndex . '-' . htmlspecialchars((string) crc32($ingredient['name'])); ?>" class="font-bold text-slate-800 truncate"><?php echo htmlspecialchars($ingredient['name']); ?></label>
-                    <input id="ingredient-<?php echo (int) $columnIndex . '-' . htmlspecialchars((string) crc32($ingredient['name'])); ?>" type="number" name="quantities[<?php echo htmlspecialchars($ingredient['name']); ?>]" min="0" max="9999999.99" step="0.01" value="<?php echo htmlspecialchars((string) $ingredient['quantity']); ?>" <?php echo $isNewEntry ? '' : 'readonly'; ?> class="w-32 text-right bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-red-600">
+                    <input id="ingredient-<?php echo (int) $columnIndex . '-' . htmlspecialchars((string) crc32($ingredient['name'])); ?>" type="number" name="quantities[<?php echo htmlspecialchars((string) ($isNewEntry ? $ingredient['name'] : $ingredient['id']), ENT_QUOTES, 'UTF-8'); ?>]" min="0" max="9999999.99" step="0.01" <?php echo $isNewEntry ? '' : 'required'; ?> value="<?php echo htmlspecialchars((string) $ingredient['quantity']); ?>" class="w-32 text-right bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-red-600">
                   </div>
                 <?php endforeach; ?>
               </div>
@@ -179,18 +187,16 @@ $pageUrl = publicUrl('products/physical.php');
           <?php endforeach; ?>
         </div>
         
-        <?php if ($isNewEntry): ?>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between no-print">
           <p class="text-xs text-slate-500 font-medium">Verify physical counts prior to saving stock records.</p>
             <div class="flex items-center gap-3">
               <button type="reset" class="px-5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition">Reset Counts</button>
               <button type="submit" class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-600/20 transition flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                <span>Save Physical Stock Count</span>
+                <span><?php echo $isNewEntry ? 'Save Physical Stock Count' : 'Update Physical Stock Count'; ?></span>
               </button>
             </div>
           </div>
-         <?php endif; ?>
       </form>
     </div>
   </main>

@@ -7,6 +7,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   exit('Method not allowed.');
 }
 
+if (isset($_POST['mixing_sheet_id'])) {
+  require __DIR__ . '/../../app/helpers/mixing_update.php';
+  exit;
+}
+
 $formulaId = trim((string) ($_POST['formula_id'] ?? ''));
 $batchInput = (string) ($_POST['batch_tonnes'] ?? '');
 $productionInput = filter_var($_POST['required_production_tons'] ?? null, FILTER_VALIDATE_INT);

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/init.php';
 require_once __DIR__ . '/../../app/middleware/auth.php';
+require_once __DIR__ . '/../../app/helpers/sheet_snapshot.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['log_print'])) {
   $printedId = (int) ($_POST['sheet_id'] ?? 0);
@@ -103,7 +104,7 @@ $sheetId = $isNewEntry ? null : ($sheetIds[$currentPage - 2] ?? null);
 $nextSheetNumber = ($sheetIds[0] ?? 0) + 1;
 
 if (!$isNewEntry && $sheetId !== null) {
-  $sheetStmt = $conn->prepare('SELECT mixing_sheet.mixing_sheet_id, mixing_sheet.formula_id, mixing_sheet.miller_user_id, mixing_sheet.account_user_id, mixing_sheet.date_time, mixing_sheet.note, mixing_sheet.required_production_tons, mixing_sheet.batch_configuration_tons, millers.full_name AS miller_name, millers.job_title, formula_metadata.name AS formula_name, formula_metadata.description AS formula_description FROM mixing_sheet LEFT JOIN millers ON millers.user_id = mixing_sheet.miller_user_id LEFT JOIN formula_metadata ON formula_metadata.formula_id = mixing_sheet.formula_id WHERE mixing_sheet.mixing_sheet_id = ? LIMIT 1');
+  $sheetStmt = $conn->prepare('SELECT mixing_sheet.*, millers.full_name AS miller_name, millers.job_title, formula_metadata.name AS formula_name, formula_metadata.description AS formula_description FROM mixing_sheet LEFT JOIN millers ON millers.user_id = mixing_sheet.miller_user_id LEFT JOIN formula_metadata ON formula_metadata.formula_id = mixing_sheet.formula_id WHERE mixing_sheet.mixing_sheet_id = ? LIMIT 1');
   if ($sheetStmt) {
     $sheetStmt->bind_param('i', $sheetId);
     $sheetStmt->execute();
@@ -111,7 +112,7 @@ if (!$isNewEntry && $sheetId !== null) {
     $sheetStmt->close();
   }
   if ($sheet) {
-    $usageStmt = $conn->prepare('SELECT ingredients_id, ingredients, calculated_per_batch_used_kgs, calculated_total_used_kgs FROM v_ingredient_usage WHERE mixing_sheet_id = ? ORDER BY ingredients_id');
+    $usageStmt = $conn->prepare('SELECT ingredients_id, ingredients, calculated_per_batch_used_kgs, calculated_total_used_kgs, actual_total_used_kgs, total_variance_kgs FROM v_ingredient_usage WHERE mixing_sheet_id = ? ORDER BY ingredients_id');
     if ($usageStmt) {
       $usageStmt->bind_param('i', $sheetId);
       $usageStmt->execute();
@@ -201,7 +202,7 @@ foreach ($sheetIngredients as $ingredient) {
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
           </a>
         </nav>
-        <button type="button" onclick="const form = document.getElementById('mixing-form'); if (form && !form.reportValidity()) return; <?php if ($sheetId): ?>fetch(window.location.pathname, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': '<?php echo csrfToken(); ?>'}, body: 'log_print=1&sheet_id=<?php echo (int) $sheetId; ?>'}); <?php endif; ?>window.print()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-600/20 transition flex items-center gap-2">
+        <button type="button" onclick="const form = document.getElementById('mixing-form'); if (form && !form.reportValidity()) return; const editForm = document.getElementById('mixing-edit-form'); if (editForm && editForm.dataset.dirty === '1') { alert('Update or reload the sheet before printing.'); return; } <?php if ($sheetId): ?>fetch(window.location.pathname, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': '<?php echo csrfToken(); ?>'}, body: 'log_print=1&sheet_id=<?php echo (int) $sheetId; ?>'}); <?php endif; ?>window.print()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-600/20 transition flex items-center gap-2">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
         </button>
       </div>
@@ -211,7 +212,7 @@ foreach ($sheetIngredients as $ingredient) {
     <div class="p-6 sm:p-8 max-w-5xl space-y-6">
 
       <?php if (isset($_GET['saved'])): ?><div class="no-print border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">Mixing sheet saved.</div>
-      <?php elseif (isset($_GET['error'])): ?><div class="no-print border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">The sheet could not be saved. Check the selected formula, batch size, production tonnage, and miller, then try again.</div><?php endif; ?>
+      <?php elseif (isset($_GET['error'])): ?><div class="no-print border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert"><?php echo ($_GET['error'] === 'conflict') ? 'This sheet was changed by another user. Reload it and re-enter your changes.' : 'The sheet could not be saved. Check the selected formula, batch size, production tonnage, and miller, then try again.'; ?></div><?php endif; ?>
 
       <section id="printable-sheet" class="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs space-y-6">
         <div class="text-center border-b border-slate-200 pb-4">
@@ -221,12 +222,20 @@ foreach ($sheetIngredients as $ingredient) {
 
         <?php if ($sheet): ?>
           <?php $selectedFormula = ['name' => $sheet['formula_name'] ?? '', 'description' => $sheet['formula_description'] ?? '']; $sheetDate = $sheet['date_time'] ? mixingDateLabel($sheet['date_time']) : ''; ?>
+          <form id="mixing-edit-form" action="mixing_save.php" method="POST" class="space-y-6">
+            <?php echo csrfField(); ?>
+            <input type="hidden" name="mixing_sheet_id" value="<?php echo (int) $sheetId; ?>">
+            <input type="hidden" name="snapshot" value="<?php echo mixingSheetSnapshot($sheet, $sheetIngredients); ?>">
           <!-- FORM CONTROLS & META DATA GRID -->
           <div class="grid grid-cols-2 gap-4 bg-slate-50 p-5 rounded-xl border border-slate-200">
             <div class="space-y-4">
               <div class="no-print">
                 <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Select Tonnes Per Batch</span>
-                <span class="text-xs font-semibold"><?php echo mixingNumber($sheet['batch_configuration_tons']); ?> TON</span>
+                <select name="batch_tonnes" required class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold">
+                  <?php foreach (['0.5' => '1/2 TON', '1' => '1 TON', '2' => '2 TON'] as $value => $label): ?>
+                    <option value="<?php echo $value; ?>" <?php echo (float) $value === (float) $sheet['batch_configuration_tons'] ? 'selected' : ''; ?>><?php echo $label; ?></option>
+                  <?php endforeach; ?>
+                </select>
               </div>
               <div>
                 <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Date</span>
@@ -241,7 +250,10 @@ foreach ($sheetIngredients as $ingredient) {
                 </div>
                 <div>
                   <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Feed Code</span>
-                  <span class="block bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-red-600"><?php echo mixingEscape($sheet['formula_id']); ?></span>
+                  <select name="formula_id" required class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-red-600">
+                    <?php if (!isset($formulas[$sheet['formula_id']])): ?><option value="<?php echo mixingEscape($sheet['formula_id']); ?>" selected><?php echo mixingEscape($sheet['formula_id']); ?> (inactive)</option><?php endif; ?>
+                    <?php foreach ($formulas as $formulaId => $formula): ?><option value="<?php echo mixingEscape($formulaId); ?>" <?php echo (string) $formulaId === (string) $sheet['formula_id'] ? 'selected' : ''; ?>><?php echo mixingEscape($formulaId); ?></option><?php endforeach; ?>
+                  </select>
                 </div>
               </div>
               <div>
@@ -450,27 +462,39 @@ foreach ($sheetIngredients as $ingredient) {
           <!-- FOOTER DETAILS & SIGNATURE SECTION -->
           <div class="pt-4 border-t border-slate-200 space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-semibold">
-              <div class="flex items-center gap-2"><span class="text-slate-500 uppercase tracking-wider text-[10px]">Required Production:</span><span class="w-16 bg-slate-50 border border-slate-300 rounded px-2 py-1 text-center font-mono font-bold"><?php echo (int) $sheet['required_production_tons']; ?></span><span>TONNES</span></div>
+              <div class="flex items-center gap-2"><label for="edit-production" class="text-slate-500 uppercase tracking-wider text-[10px]">Required Production:</label><input id="edit-production" type="number" name="required_production_tons" min="1" max="20" step="1" required value="<?php echo (int) $sheet['required_production_tons']; ?>" class="w-16 bg-slate-50 border border-slate-300 rounded px-2 py-1 text-center font-mono font-bold"><span>TONNES</span></div>
               <div class="flex items-center gap-2 sm:justify-end"><span class="text-slate-500 uppercase tracking-wider text-[10px]">To Bin No:</span><div class="h-6 w-24 bg-slate-50 border border-slate-300 rounded px-2 py-1 font-mono font-bold"></div></div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Micro Reference Number</label><div class="min-h-12 w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-medium whitespace-pre-wrap"></div></div>
-              <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Notes</label><div class="min-h-12 w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-medium whitespace-pre-wrap"><?php echo mixingEscape($sheet['note'] ?? ''); ?></div></div>
+              <div><label for="edit-note" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Notes</label><textarea id="edit-note" name="note" rows="2" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-medium"><?php echo mixingEscape($sheet['note'] ?? ''); ?></textarea></div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-xs">
-              <div><label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Miller Name</label><div class="w-full bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 font-medium"><?php echo mixingEscape($sheet['miller_name'] ?? ''); ?></div></div>
+              <div><label for="edit-miller" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Miller Name</label><select id="edit-miller" name="miller_user_id" required class="w-full bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 font-medium">
+                <?php if (!in_array((int) $sheet['miller_user_id'], array_map(static fn($m) => (int) $m['user_id'], $millers), true)): ?><option value="<?php echo (int) $sheet['miller_user_id']; ?>" selected><?php echo mixingEscape($sheet['miller_name']); ?> (inactive)</option><?php endif; ?>
+                <?php foreach ($millers as $miller): ?><option value="<?php echo (int) $miller['user_id']; ?>" <?php echo (int) $miller['user_id'] === (int) $sheet['miller_user_id'] ? 'selected' : ''; ?>><?php echo mixingEscape($miller['full_name']); ?></option><?php endforeach; ?>
+              </select></div>
               <div><label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Position</label><div class="w-full bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 font-medium"><?php echo mixingEscape($sheet['job_title'] ?? ''); ?></div></div>
               <div><label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Scale Man Signature</label><div class="h-8 border border-dashed border-slate-300 rounded bg-slate-50 flex items-center justify-center text-slate-400 text-[10px] font-mono"><span class="signature-placeholder">[ Sign Here ]</span></div></div>
             </div>
           </div>
+          <div class="no-print flex items-center justify-between gap-3">
+            <p class="text-xs text-slate-500">Click "Update Mixing Sheet" to save changes.</p>
+            <button type="submit" class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl">Update Mixing Sheet</button>
+          </div>
+          </form>
         <?php endif; ?>
       </section>
     </div>
   </main>
 
-  <?php if (!$sheet): ?><script>
+  <?php if ($sheet): ?><script>
+    const mixingEditForm = document.getElementById('mixing-edit-form');
+    mixingEditForm.addEventListener('input', () => { mixingEditForm.dataset.dirty = '1'; });
+    mixingEditForm.addEventListener('change', () => { mixingEditForm.dataset.dirty = '1'; });
+  </script><?php else: ?><script>
     const formulaIngredients = <?php echo json_encode($formulaIngredients, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>;
     const formulaDetails = <?php echo json_encode($formulas, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>;
     const formulaSelect = document.getElementById('formula-id');
