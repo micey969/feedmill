@@ -212,7 +212,7 @@ foreach ($sheetIngredients as $ingredient) {
     <div class="p-6 sm:p-8 max-w-5xl space-y-6">
 
       <?php if (isset($_GET['saved'])): ?><div class="no-print border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">Mixing sheet saved.</div>
-      <?php elseif (isset($_GET['error'])): ?><div class="no-print border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert"><?php echo ($_GET['error'] === 'conflict') ? 'This sheet was changed by another user. Reload it and re-enter your changes.' : 'The sheet could not be saved. Check the selected formula, batch size, production tonnage, and miller, then try again.'; ?></div><?php endif; ?>
+      <?php elseif (isset($_GET['error'])): ?><div class="no-print border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert"><?php echo ($_GET['error'] === 'conflict') ? 'This sheet was changed by another user. Reload it and re-enter your changes.' : 'The sheet could not be saved. Check the date, selected formula, batch size, production tonnage, and miller, then try again.'; ?></div><?php endif; ?>
 
       <section id="printable-sheet" class="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs space-y-6">
         <div class="text-center border-b border-slate-200 pb-4">
@@ -238,8 +238,9 @@ foreach ($sheetIngredients as $ingredient) {
                 </select>
               </div>
               <div>
-                <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Date</span>
-                <span class="text-xs font-semibold"><?php echo mixingEscape($sheetDate); ?></span>
+                <label for="sheet-date" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Date</label>
+                <input id="sheet-date" type="date" name="sheet_date" min="1000-01-01" max="9999-12-31" required value="<?php echo mixingEscape($sheet['date_time'] === null ? '' : substr($sheet['date_time'], 0, 10)); ?>" class="date-screen-control w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-600">
+                <span id="sheet-date-print" class="date-print-label text-xs font-semibold"><?php echo mixingEscape($sheetDate); ?></span>
               </div>
             </div>
             <div class="space-y-4">
@@ -491,6 +492,23 @@ foreach ($sheetIngredients as $ingredient) {
   </main>
 
   <?php if ($sheet): ?><script>
+    const sheetDate = document.getElementById('sheet-date');
+    const sheetDateDisplay = document.getElementById('sheet-date-print');
+    function updateSheetDateDisplay() {
+      if (!sheetDate.value) {
+        sheetDateDisplay.textContent = '';
+        return;
+      }
+      const selectedDate = new Date(`${sheetDate.value}T00:00:00`);
+      const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+      sheetDateDisplay.textContent = `${weekdays[selectedDate.getDay()]} ${selectedDate.getDate()} ${months[selectedDate.getMonth()]}, ${selectedDate.getFullYear()}`;
+    }
+    if (sheetDate && sheetDateDisplay) {
+      sheetDate.addEventListener('input', updateSheetDateDisplay);
+      sheetDate.addEventListener('change', updateSheetDateDisplay);
+      sheetDate.form.addEventListener('reset', () => setTimeout(updateSheetDateDisplay));
+    }
     const mixingEditForm = document.getElementById('mixing-edit-form');
     mixingEditForm.addEventListener('input', () => { mixingEditForm.dataset.dirty = '1'; });
     mixingEditForm.addEventListener('change', () => { mixingEditForm.dataset.dirty = '1'; });
@@ -502,8 +520,6 @@ foreach ($sheetIngredients as $ingredient) {
     const batchHeading = document.getElementById('batch-heading');
     const requiredProduction = document.getElementById('required-production');
     const requiredProductionError = document.getElementById('required-production-error');
-    const sheetDate = document.getElementById('sheet-date');
-    const sheetDateDisplay = document.getElementById('sheet-date-display');
     const batchOptions = [...document.querySelectorAll('input[name="batch_tonnes"]')];
     const millerSelect = document.getElementById('miller-id');
     const millerPosition = document.getElementById('miller-position');
@@ -511,19 +527,6 @@ foreach ($sheetIngredients as $ingredient) {
     function updateMillerPosition() {
       millerPosition.value = millerSelect.selectedOptions[0]?.dataset.jobTitle || '';
     }
-
-    function updateSheetDateDisplay() {
-      if (!sheetDate.value) {
-        sheetDateDisplay.textContent = '';
-        return;
-      }
-      const selectedDate = new Date(`${sheetDate.value}T00:00:00`);
-      const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
-      sheetDateDisplay.textContent = `${weekdays[selectedDate.getDay()]} ${selectedDate.getDate()} ${months[selectedDate.getMonth()]}, ${selectedDate.getFullYear()}`;
-    }
-
-    sheetDate.addEventListener('change', updateSheetDateDisplay);
 
     const maxProductionByBatch = { 0.5: 5, 1: 10, 2: 20 };
     const batchTonnageLabels = { 0.5: 'HALF TON', 1: 'ONE TON', 2: 'TWO TON' };

@@ -11,11 +11,14 @@ $formulaId = is_string($_POST['formula_id'] ?? null) ? trim($_POST['formula_id']
 $batchInput = is_string($_POST['batch_tonnes'] ?? null) ? $_POST['batch_tonnes'] : '';
 $production = filter_var($_POST['required_production_tons'] ?? null, FILTER_VALIDATE_INT);
 $millerId = filter_var($_POST['miller_user_id'] ?? null, FILTER_VALIDATE_INT);
+$sheetDate = is_string($_POST['sheet_date'] ?? null) ? trim($_POST['sheet_date']) : '';
+$date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sheetDate) ? DateTime::createFromFormat('!Y-m-d', $sheetDate) : false;
+$validSheetDate = $date && $date->format('Y-m-d') === $sheetDate && $sheetDate >= '1000-01-01';
 $note = is_string($_POST['note'] ?? null) ? trim($_POST['note']) : '';
 $snapshot = is_string($_POST['snapshot'] ?? null) ? $_POST['snapshot'] : '';
 $batchSizes = ['0.5' => 0.5, '1' => 1.0, '2' => 2.0];
 $maxProduction = ['0.5' => 5, '1' => 10, '2' => 20];
-if (!$sheetId || $sheetId < 1 || $formulaId === '' || !isset($batchSizes[$batchInput]) || !$production || $production < 1 || $production > $maxProduction[$batchInput] || !$millerId || $millerId < 1 || ($batchInput === '2' && $production % 2 !== 0)) {
+if (!$sheetId || $sheetId < 1 || $formulaId === '' || !isset($batchSizes[$batchInput]) || !$production || $production < 1 || $production > $maxProduction[$batchInput] || !$millerId || $millerId < 1 || !$validSheetDate || ($batchInput === '2' && $production % 2 !== 0)) {
   $redirect('invalid');
 }
 $batchTonnes = $batchSizes[$batchInput];
@@ -61,6 +64,11 @@ try {
   $formulaChanged = $formulaId !== $sheet['formula_id'];
   $productionChanged = $production !== (int) $sheet['required_production_tons'] || $batchTonnes !== (float) $sheet['batch_configuration_tons'];
   $changes = [];
+  $oldDate = $sheet['date_time'] === null ? null : substr($sheet['date_time'], 0, 10);
+  if ($oldDate !== $sheetDate) {
+    $changes[] = 'date ' . ($oldDate ?? 'blank') . ' -> ' . $sheetDate;
+  }
+  $dateTime = $sheetDate . ' ' . ($sheet['date_time'] === null ? '00:00:00' : substr($sheet['date_time'], 11, 8));
   foreach (['formula_id' => $formulaId, 'miller_user_id' => $millerId, 'note' => $note, 'required_production_tons' => $production, 'batch_configuration_tons' => $batchTonnes] as $field => $value) {
     $different = in_array($field, ['miller_user_id', 'required_production_tons', 'batch_configuration_tons'], true)
       ? (float) $sheet[$field] !== (float) $value : (string) $sheet[$field] !== (string) $value;
@@ -145,8 +153,8 @@ try {
   $bagVariance = $productionChanged
     ? ($sheet['actual_bags_produced'] === null ? null : round((float) $sheet['actual_bags_produced'] - $calculatedBags, 2))
     : $sheet['variance_bags_produced'];
-  $stmt = $conn->prepare('UPDATE mixing_sheet SET formula_id = ?, miller_user_id = ?, note = ?, required_production_tons = ?, batch_configuration_tons = ?, calculated_bags_produced = ?, variance_bags_produced = ? WHERE mixing_sheet_id = ?');
-  $stmt->bind_param('sisidddi', $formulaId, $millerId, $note, $production, $batchTonnes, $calculatedBags, $bagVariance, $sheetId);
+  $stmt = $conn->prepare('UPDATE mixing_sheet SET formula_id = ?, miller_user_id = ?, note = ?, required_production_tons = ?, batch_configuration_tons = ?, calculated_bags_produced = ?, variance_bags_produced = ?, date_time = ? WHERE mixing_sheet_id = ?');
+  $stmt->bind_param('sisidddsi', $formulaId, $millerId, $note, $production, $batchTonnes, $calculatedBags, $bagVariance, $dateTime, $sheetId);
   if (!$stmt->execute()) {
     throw new RuntimeException('Unable to update mixing sheet.');
   }
